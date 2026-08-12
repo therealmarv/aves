@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 abstract class WindowService {
   Future<bool> isActivity();
 
-  Future<void> keepScreenOn(bool on, {Object? requestor});
+  Future<void> keepScreenOn(bool on, {Object? requester});
 
   Future<void> secureScreen(bool on);
 
@@ -49,7 +49,7 @@ class PlatformWindowService implements WindowService {
 
   bool? _isCutoutAware, _supportsHdr, _supportsWideGamut;
   bool _anonymousKeepScreenOn = false, _appliedKeepScreenOn = false;
-  final Set<Object> _keepScreenOnRequestors = {};
+  final Set<Object> _keepScreenOnRequesters = {};
   Future<void> _keepScreenOnUpdate = Future.value();
 
   @override
@@ -64,16 +64,16 @@ class PlatformWindowService implements WindowService {
   }
 
   @override
-  Future<void> keepScreenOn(bool on, {Object? requestor}) {
-    if (requestor == null) {
+  Future<void> keepScreenOn(bool on, {Object? requester}) {
+    if (requester == null) {
       _anonymousKeepScreenOn = on;
     } else if (on) {
-      _keepScreenOnRequestors.add(requestor);
+      _keepScreenOnRequesters.add(requester);
     } else {
-      _keepScreenOnRequestors.remove(requestor);
+      _keepScreenOnRequesters.remove(requester);
     }
-    return _keepScreenOnUpdate = _keepScreenOnUpdate.then((_) async {
-      final effective = _anonymousKeepScreenOn || _keepScreenOnRequestors.isNotEmpty;
+    return _keepScreenOnUpdate = _keepScreenOnUpdate.catchError((_) {}).then((_) async {
+      final effective = _anonymousKeepScreenOn || _keepScreenOnRequesters.isNotEmpty;
       if (_appliedKeepScreenOn == effective) return;
       try {
         await _platform.invokeMethod('keepScreenOn', <String, Object?>{

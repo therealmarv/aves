@@ -60,7 +60,7 @@ class _SlideshowPageState extends State<SlideshowPage> {
   @override
   void dispose() {
     AvesApp.lifecycleStateNotifier.removeListener(_updateKeepScreenOn);
-    windowService.keepScreenOn(false, requestor: this);
+    windowService.keepScreenOn(false, requester: this);
     _appModeNotifier.dispose();
     _disposeViewerController();
     super.dispose();
@@ -126,7 +126,7 @@ class _SlideshowPageState extends State<SlideshowPage> {
         interval != null &&
         interval <= _keepScreenOnMaxInterval &&
         _slideshowCollection.sortedEntries.length > 1;
-    windowService.keepScreenOn(keepScreenOn, requestor: this);
+    windowService.keepScreenOn(keepScreenOn, requester: this);
   }
 
   void _initSlideshowCollection() {

@@ -8,7 +8,7 @@ class FakeWindowService extends Fake implements WindowService {
   Future<bool> isActivity() => SynchronousFuture(true);
 
   @override
-  Future<void> keepScreenOn(bool on, {Object? requestor}) => SynchronousFuture(null);
+  Future<void> keepScreenOn(bool on, {Object? requester}) => SynchronousFuture(null);
 
   @override
   Future<bool> isCrossWindowBlurEnabled() => SynchronousFuture(false);
