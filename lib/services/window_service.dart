@@ -48,8 +48,9 @@ class PlatformWindowService implements WindowService {
   static const _platform = AvesMethodChannel('deckers.thibault/aves/window');
 
   bool? _isCutoutAware, _supportsHdr, _supportsWideGamut;
-  bool _anonymousKeepScreenOn = false, _effectiveKeepScreenOn = false;
+  bool _anonymousKeepScreenOn = false, _appliedKeepScreenOn = false;
   final Set<Object> _keepScreenOnRequestors = {};
+  Future<void> _keepScreenOnUpdate = Future.value();
 
   @override
   Future<bool> isActivity() async {
@@ -63,7 +64,7 @@ class PlatformWindowService implements WindowService {
   }
 
   @override
-  Future<void> keepScreenOn(bool on, {Object? requestor}) async {
+  Future<void> keepScreenOn(bool on, {Object? requestor}) {
     if (requestor == null) {
       _anonymousKeepScreenOn = on;
     } else if (on) {
@@ -71,17 +72,18 @@ class PlatformWindowService implements WindowService {
     } else {
       _keepScreenOnRequestors.remove(requestor);
     }
-    final effective = _anonymousKeepScreenOn || _keepScreenOnRequestors.isNotEmpty;
-    if (_effectiveKeepScreenOn == effective) return;
-    _effectiveKeepScreenOn = effective;
-
-    try {
-      await _platform.invokeMethod('keepScreenOn', <String, Object?>{
-        'on': effective,
-      });
-    } on PlatformException catch (e, stack) {
-      await reportService.recordError(e, stack);
-    }
+    return _keepScreenOnUpdate = _keepScreenOnUpdate.then((_) async {
+      final effective = _anonymousKeepScreenOn || _keepScreenOnRequestors.isNotEmpty;
+      if (_appliedKeepScreenOn == effective) return;
+      try {
+        await _platform.invokeMethod('keepScreenOn', <String, Object?>{
+          'on': effective,
+        });
+        _appliedKeepScreenOn = effective;
+      } on PlatformException catch (e, stack) {
+        await reportService.recordError(e, stack);
+      }
+    });
   }
 
   @override

@@ -118,13 +118,10 @@ class _ViewerVerticalPageViewState extends State<ViewerVerticalPageView> {
   void _registerWidget(ViewerVerticalPageView widget) {
     _subscriptions.add(
       widget.viewerController.showNextCommands.listen((event) {
-        final page = horizontalPager.page?.round();
-        final entryCount = collection?.entryCount;
-        if (!widget.viewerController.repeat && page != null && entryCount != null && page >= entryCount - 1) {
+        final advanced = _goToHorizontalPage(1, animate: true);
+        if (advanced == false && !widget.viewerController.repeat) {
           widget.viewerController.autopilot = false;
-          return;
         }
-        _goToHorizontalPage(1, animate: true);
       }),
     );
     _subscriptions.add(
@@ -335,24 +332,26 @@ class _ViewerVerticalPageViewState extends State<ViewerVerticalPageView> {
     }
   }
 
-  void _goToHorizontalPage(int delta, {required bool animate}) {
+  bool? _goToHorizontalPage(int delta, {required bool animate}) {
     final page = horizontalPager.page?.round();
     final _collection = collection;
-    if (page != null && _collection != null) {
-      var target = page + delta;
-      if (!widget.viewerController.repeat) {
-        target = target.clamp(0, _collection.entryCount - 1);
-      }
-      if (animate) {
-        horizontalPager.animateToPage(
-          target,
-          duration: ADurations.viewerHorizontalPageAnimation,
-          curve: Curves.easeInOutCubic,
-        );
-      } else {
-        horizontalPager.jumpToPage(target);
-      }
+    if (page == null || _collection == null || _collection.sortedEntries.isEmpty) return null;
+
+    var target = page + delta;
+    if (!widget.viewerController.repeat) {
+      target = target.clamp(0, _collection.sortedEntries.length - 1);
     }
+    if (target == page) return false;
+    if (animate) {
+      horizontalPager.animateToPage(
+        target,
+        duration: ADurations.viewerHorizontalPageAnimation,
+        curve: Curves.easeInOutCubic,
+      );
+    } else {
+      horizontalPager.jumpToPage(target);
+    }
+    return true;
   }
 
   void _onVerticalPageControllerChanged() {

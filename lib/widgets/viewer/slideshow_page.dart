@@ -125,7 +125,7 @@ class _SlideshowPageState extends State<SlideshowPage> {
         _viewerController.autopilot &&
         interval != null &&
         interval <= _keepScreenOnMaxInterval &&
-        _slideshowCollection.entryCount > 1;
+        _slideshowCollection.sortedEntries.length > 1;
     windowService.keepScreenOn(keepScreenOn, requestor: this);
   }
 
@@ -191,6 +191,7 @@ class _SlideshowPageState extends State<SlideshowPage> {
         builder: (context) => const ViewerSlideshowPage(),
       ),
     );
+    if (!mounted) return;
 
     _disposeViewerController();
     _initViewerController(autopilot: false);
