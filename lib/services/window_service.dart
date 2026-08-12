@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 abstract class WindowService {
   Future<bool> isActivity();
 
-  Future<void> keepScreenOn(bool on);
+  Future<void> keepScreenOn(bool on, {Object? requestor});
 
   Future<void> secureScreen(bool on);
 
@@ -48,6 +48,8 @@ class PlatformWindowService implements WindowService {
   static const _platform = AvesMethodChannel('deckers.thibault/aves/window');
 
   bool? _isCutoutAware, _supportsHdr, _supportsWideGamut;
+  bool _anonymousKeepScreenOn = false, _effectiveKeepScreenOn = false;
+  final Set<Object> _keepScreenOnRequestors = {};
 
   @override
   Future<bool> isActivity() async {
@@ -61,10 +63,21 @@ class PlatformWindowService implements WindowService {
   }
 
   @override
-  Future<void> keepScreenOn(bool on) async {
+  Future<void> keepScreenOn(bool on, {Object? requestor}) async {
+    if (requestor == null) {
+      _anonymousKeepScreenOn = on;
+    } else if (on) {
+      _keepScreenOnRequestors.add(requestor);
+    } else {
+      _keepScreenOnRequestors.remove(requestor);
+    }
+    final effective = _anonymousKeepScreenOn || _keepScreenOnRequestors.isNotEmpty;
+    if (_effectiveKeepScreenOn == effective) return;
+    _effectiveKeepScreenOn = effective;
+
     try {
       await _platform.invokeMethod('keepScreenOn', <String, Object?>{
-        'on': on,
+        'on': effective,
       });
     } on PlatformException catch (e, stack) {
       await reportService.recordError(e, stack);

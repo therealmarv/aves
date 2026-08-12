@@ -33,6 +33,8 @@ class ViewerController with CastMixin {
 
   bool get autopilot => _autopilotNotifier.value;
 
+  ValueListenable<bool> get autopilotNotifier => _autopilotNotifier;
+
   set autopilot(bool enabled) => _autopilotNotifier.value = enabled;
 
   ScaleLevel get initialScale => _autopilotInitialScale ?? _initialScale;

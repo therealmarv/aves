@@ -118,6 +118,12 @@ class _ViewerVerticalPageViewState extends State<ViewerVerticalPageView> {
   void _registerWidget(ViewerVerticalPageView widget) {
     _subscriptions.add(
       widget.viewerController.showNextCommands.listen((event) {
+        final page = horizontalPager.page?.round();
+        final entryCount = collection?.entryCount;
+        if (!widget.viewerController.repeat && page != null && entryCount != null && page >= entryCount - 1) {
+          widget.viewerController.autopilot = false;
+          return;
+        }
         _goToHorizontalPage(1, animate: true);
       }),
     );

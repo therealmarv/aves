@@ -1,11 +1,14 @@
 import 'package:aves/app_mode.dart';
+import 'package:aves/model/device.dart';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/filters/mime.dart';
 import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/source/collection_source.dart';
+import 'package:aves/services/common/services.dart';
 import 'package:aves/theme/icons.dart';
+import 'package:aves/widgets/aves_app.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
 import 'package:aves/widgets/common/basic/scaffold.dart';
 import 'package:aves/widgets/common/extensions/build_context.dart';
@@ -35,6 +38,8 @@ class SlideshowPage extends StatefulWidget {
 }
 
 class _SlideshowPageState extends State<SlideshowPage> {
+  static const _keepScreenOnMaxInterval = Duration(seconds: 30);
+
   final ValueNotifier<AppMode> _appModeNotifier = ValueNotifier(.slideshow);
   late ViewerController _viewerController;
   late CollectionLens _slideshowCollection;
@@ -48,10 +53,14 @@ class _SlideshowPageState extends State<SlideshowPage> {
     _initViewerController(autopilot: true);
     _initSlideshowCollection();
     _initialEntry = _slideshowCollection.sortedEntries.firstOrNull;
+    AvesApp.lifecycleStateNotifier.addListener(_updateKeepScreenOn);
+    _updateKeepScreenOn();
   }
 
   @override
   void dispose() {
+    AvesApp.lifecycleStateNotifier.removeListener(_updateKeepScreenOn);
+    windowService.keepScreenOn(false, requestor: this);
     _appModeNotifier.dispose();
     _disposeViewerController();
     super.dispose();
@@ -101,9 +110,24 @@ class _SlideshowPageState extends State<SlideshowPage> {
       autopilotInterval: Duration(seconds: settings.slideshowInterval),
       autopilotAnimatedZoom: settings.slideshowAnimatedZoomEffect,
     );
+    _viewerController.autopilotNotifier.addListener(_updateKeepScreenOn);
   }
 
-  void _disposeViewerController() => _viewerController.dispose();
+  void _disposeViewerController() {
+    _viewerController.autopilotNotifier.removeListener(_updateKeepScreenOn);
+    _viewerController.dispose();
+  }
+
+  void _updateKeepScreenOn() {
+    final interval = _viewerController.autopilotInterval;
+    final keepScreenOn = device.isTelevision &&
+        AvesApp.lifecycleStateNotifier.value == AppLifecycleState.resumed &&
+        _viewerController.autopilot &&
+        interval != null &&
+        interval <= _keepScreenOnMaxInterval &&
+        _slideshowCollection.entryCount > 1;
+    windowService.keepScreenOn(keepScreenOn, requestor: this);
+  }
 
   void _initSlideshowCollection() {
     var entries = List.of(widget.collection.sortedEntries);
@@ -175,6 +199,7 @@ class _SlideshowPageState extends State<SlideshowPage> {
     }
     final slideshowEntries = _slideshowCollection.sortedEntries;
     _initialEntry = slideshowEntries.contains(currentEntry) ? currentEntry : slideshowEntries.firstOrNull;
+    _updateKeepScreenOn();
     setState(() {});
   }
 }
